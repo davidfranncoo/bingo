@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bolillero Bingo</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
+
+<style>
+:root {
+  --bg1:#141a3a;
+  --bg2:#05070f;
+  --panel:rgba(255,255,255,.06);
+  --line:rgba(255,255,255,.13);
+  --gold:#ffd166;
+  --cyan:#4cc9f0;
+  --text:#f1f5ff;
+  --muted:#9aa6c7;
+}
+
+* {
+  margin:0;
+  padding:0;
+  box-sizing:border-box;
+  font-family:'Fredoka','Segoe UI',sans-serif;
+}
+
+body {
+  min-height:100vh;
+  color:var(--text);
+  background:radial-gradient(ellipse at 50% 0%,var(--bg1),var(--bg2) 70%) fixed;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  padding:20px 14px 40px;
+}
+
+h1 {
+  font-size:clamp(1.8rem,5vw,2.6rem);
+  letter-spacing:3px;
+  color:var(--gold);
+  text-shadow:0 0 22px rgba(255,209,102,.45);
+  margin-bottom:14px;
+  text-align:center;
+}
+
+.controles {
+  display:flex;
+  flex-wrap:wrap;
+  gap:12px;
+  align-items:center;
+  justify-content:center;
+  background:var(--panel);
+  border:1px solid var(--line);
+  border-radius:18px;
+  padding:12px 20px;
+  margin-bottom:22px;
+}
+
+.controles label {
+  color:var(--muted);
+}
+
+.controles input {
+  width:76px;
+  padding:7px;
+  border-radius:10px;
+  border:1px solid var(--line);
+  background:rgba(0,0,0,.35);
+  color:var(--text);
+  font-size:1.1rem;
+  text-align:center;
+}
+
+button {
+  padding:10px 22px;
+  font-size:.95rem;
+  font-weight:600;
+  border:none;
+  border-radius:999px;
+  cursor:pointer;
+}
+
+#btn-start {
+  background:linear-gradient(135deg,#7ae582,#25a18e);
+  color:#0b1020;
+}
+
+#btn-pausa {
+  background:linear-gradient(135deg,#ffd166,#f77f00);
+  color:#0b1020;
+}
+
+#btn-start:disabled,
+#btn-pausa:disabled {
+  background:#3a4160;
+  color:#8a92b0;
+  cursor:not-allowed;
+}
+
+#btn-reset {
+  background:linear-gradient(135deg,#ff8fa3,#e5383b);
+  color:white;
+}
+
+.escenario {
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  margin-bottom:24px;
+}
+
+.salida {
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:8px;
+}
+
+.salida small {
+  color:var(--muted);
+  letter-spacing:2px;
+  text-transform:uppercase;
+}
+
+.bola {
+  --h:50;
+  --s:260px;
+  width:min(var(--s),70vw);
+  height:min(var(--s),70vw);
+  border-radius:50%;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  background:radial-gradient(circle at 30% 28%,hsl(var(--h) 95% 72%),hsl(var(--h) 75% 38%));
+  box-shadow:inset -10px -12px 22px rgba(0,0,0,.45),0 14px 30px rgba(0,0,0,.6);
+}
+
+.bola.vacia {
+  --h:225;
+  filter:saturate(.3) brightness(.7);
+}
+
+.bola b {
+  width:56%;
+  height:56%;
+  border-radius:50%;
+  background:white;
+  color:#111;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:calc(var(--s)*.3);
+  font-weight:700;
+}
+
+.pop {
+  animation:pop .6s cubic-bezier(.2,1.4,.4,1);
+}
+
+@keyframes pop {
+  0% {
+    transform:translateY(-70px) scale(.2) rotate(-200deg);
+    opacity:0;
+  }
+  100% {
+    transform:none;
+    opacity:1;
+  }
+}
+
+.panel {
+  width:100%;
+  max-width:760px;
+  background:var(--panel);
+  border:1px solid var(--line);
+  border-radius:18px;
+  padding:16px;
+  margin-bottom:16px;
+}
+
+.panel h2 {
+  font-size:1rem;
+  color:var(--cyan);
+  margin-bottom:12px;
+  padding-bottom:8px;
+  border-bottom:1px solid var(--line);
+}
+
+.hist {
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  max-height:130px;
+  overflow-y:auto;
+}
+
+.mini {
+  --h:50;
+  width:36px;
+  height:36px;
+  border-radius:50%;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-weight:600;
+  color:#111;
+  background:radial-gradient(circle at 30% 28%,hsl(var(--h) 95% 78%),hsl(var(--h) 75% 48%));
+}
+
+.modal {
+  display:none;
+  position:fixed;
+  inset:0;
+  background:rgba(0,0,0,.82);
+  z-index:10;
+  align-items:center;
+  justify-content:center;
+  padding:16px;
+}
+
+.modal-c {
+  position:relative;
+  text-align:center;
+  padding:36px 44px;
+  border-radius:26px;
+  border:3px solid var(--gold);
+  background:linear-gradient(135deg,#1b2147,#0b1020);
+  box-shadow:0 0 60px rgba(255,209,102,.5);
+  animation:pop .6s;
+}
+
+.modal-c h2 {
+  font-size:2rem;
+  color:var(--gold);
+  margin-bottom:10px;
+}
+
+.modal-c .bola {
+  --s:150px;
+  margin:18px auto 22px;
+}
+
+.modal-c button {
+  background:linear-gradient(135deg,#ffd166,#f77f00);
+}
+
+.btn-cerrar {
+  position:absolute;
+  top:10px;
+  right:12px;
+  width:38px;
+  height:38px;
+  padding:0;
+  border-radius:50%;
+  background:rgba(255,255,255,.12)!important;
+  color:white!important;
+  font-size:1.5rem;
+}
+
+@media(max-width:450px) {
+  .modal-c {
+    padding:35px 20px;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<h1>🎱 Bolillero Bingo</h1>
+
+<div class="controles">
+  <label for="max">Bolillas del 1 al:</label>
+  <input type="number" id="max" value="10" min="2" max="90">
+
+  <label for="meta">Ganador al repetirse:</label>
+  <input type="number" id="meta" value="5" min="1" max="100">
+
+  <button id="btn-start">▶ Iniciar</button>
+  <button id="btn-pausa" disabled>⏸ Pausa</button>
+  <button id="btn-reset">↻ Reiniciar</button>
+</div>
+
+<div class="escenario">
+  <div class="salida">
+    <small>Bolilla actual</small>
+    <div class="bola vacia" id="bola">
+      <b id="num">?</b>
+    </div>
+  </div>
+</div>
+
+<div class="panel">
+  <h2>Orden de salida (<span id="total">0</span>)</h2>
+  <div class="hist" id="hist"></div>
+</div>
+
+<div class="modal" id="modal">
+  <div class="modal-c">
+    <button id="btn-cerrar" class="btn-cerrar">×</button>
+    <h2>🎉 ¡Felicidades! 🎉</h2>
+    <p>El número ganador es:</p>
+    <div class="bola" id="bola-g">
+      <b id="num-g">0</b>
+    </div>
+    <button id="btn-again">Jugar de nuevo</button>
+  </div>
+</div>
+
+<script>
+"use strict";
+
+// CONFIGURACIÓN
+const PAUSA = 0;      // pausa entre bolillas (ms)
+const VELOZ = 1.35; // velocidad de la voz (1 = normal)
+const MIN_VISTA = 300;  // tiempo mínimo que se muestra cada número (ms)
+
+let META = 5;
+let max = 10;
+let conteo = {};
+let total = 0;
+let ultimos = [];
+
+let activo = false;
+let pausado = false;
+let pid = 0;
+
+// ELEMENTOS
+const $ = id => document.getElementById(id);
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+const hue = n => (n * 47) % 360;
+
+
+// NÚMERO ALEATORIO
+function randomInt(min, max) {
+  return Math.floor(Math.random() * (max - min + 1)) + min;
+}
+
+
+// PREPARAR JUEGO
+function preparar() {
+
+  max = Math.min(90, Math.max(2, parseInt($('max').value,10) || 10));
+
+  META = Math.min(100, Math.max(1, parseInt($('meta').value,10) || 5));
+
+  $('max').value = max;
+  $('meta').value = META;
+
+  conteo = {};
+  total = 0;
+  ultimos = [];
+
+  for(let i = 1; i <= max; i++) {
+    conteo[i] = 0;
+  }
+
+  $('total').textContent = '0';
+  $('hist').innerHTML = '';
+  $('num').textContent = '?';
+  $('bola').className = 'bola vacia';
+}
+
+
+// ELEGIR NÚMERO
+function elegirNumeroEquilibrado() {
+
+  const candidatos = [];
+  let pesoTotal = 0;
+
+  for(let i = 1; i <= max; i++) {
+
+    if(ultimos.length && i === ultimos[0]) continue;
+
+    const peso = 1 / Math.pow(conteo[i] + 1, 2);
+
+    candidatos.push({
+      numero:i,
+      peso:peso
+    });
+
+    pesoTotal += peso;
+  }
+
+  let elegido = Math.random() * pesoTotal;
+
+  for(const candidato of candidatos) {
+
+    elegido -= candidato.peso;
+
+    if(elegido <= 0) {
+      return candidato.numero;
+    }
+  }
+
+  return candidatos[candidatos.length - 1].numero;
+}
+
+
+// EXTRAER BOLILLA
+function sacar() {
+
+  const n = elegirNumeroEquilibrado();
+
+  ultimos.unshift(n);
+  ultimos.length = Math.min(ultimos.length,2);
+
+  conteo[n]++;
+  total++;
+
+  const bola = $('bola');
+
+  bola.className = 'bola';
+  bola.style.setProperty('--h',hue(n));
+
+  void bola.offsetWidth;
+
+  bola.classList.add('pop');
+
+  $('num').textContent = n;
+  $('total').textContent = total;
+
+  const m = document.createElement('div');
+
+  m.className = 'mini';
+  m.style.setProperty('--h',hue(n));
+  m.textContent = n;
+
+  $('hist').prepend(m);
+
+  sonidoSalida();
+
+  return n;
+}
+
+
+// AUDIO
+let ac = null;
+
+function audio() {
+
+  try {
+
+    if(!ac) {
+
+      const C = window.AudioContext || window.webkitAudioContext;
+
+      if(!C) return false;
+
+      ac = new C();
+    }
+
+    if(ac.state === 'suspended') {
+      ac.resume().catch(() => {});
+    }
+
+    return true;
+
+  } catch(error) {
+
+    console.warn('Audio no disponible:',error);
+    return false;
+  }
+}
+
+
+// SONIDO CUANDO SALE UN NÚMERO
+function sonidoSalida() {
+
+  try {
+
+    if(!audio()) return;
+
+    const t = ac.currentTime;
+
+    const o = ac.createOscillator();
+    const g = ac.createGain();
+
+    o.type = 'sine';
+
+    o.frequency.setValueAtTime(420,t);
+    o.frequency.exponentialRampToValueAtTime(110,t + 0.18);
+
+    g.gain.setValueAtTime(0.18,t);
+    g.gain.exponentialRampToValueAtTime(0.001,t + 0.22);
+
+    o.connect(g);
+    g.connect(ac.destination);
+
+    o.start(t);
+    o.stop(t + 0.25);
+
+  } catch(error) {
+    console.warn('Error de sonido:',error);
+  }
+}
+
+
+// CAMPANITAS DEL GANADOR
+function fanfarria() {
+
+  try {
+
+    if(!audio()) return;
+
+    const t0 = ac.currentTime + 0.05;
+
+    [[1046,0],[1318,0.09],[1568,0.18],[2093,0.27]]
+    .forEach(([f,ini]) => {
+
+      const t = t0 + ini;
+
+      for(const [mul,vol,dec] of [[1,0.12,0.5],[2.76,0.04,0.25]]) {
+
+        const o = ac.createOscillator();
+        const g = ac.createGain();
+
+        o.type = 'sine';
+        o.frequency.value = f * mul;
+
+        g.gain.setValueAtTime(0.0001,t);
+        g.gain.exponentialRampToValueAtTime(vol,t + 0.01);
+        g.gain.exponentialRampToValueAtTime(0.0001,t + dec);
+
+        o.connect(g);
+        g.connect(ac.destination);
+
+        o.start(t);
+        o.stop(t + dec + 0.05);
+      }
+    });
+
+  } catch(error) {
+    console.warn(error);
+  }
+}
+
+
+// VOZ EN ESPAÑOL LATINOAMERICANO
+function vozLatina() {
+
+  const voces = speechSynthesis.getVoices();
+
+  const prioridad = [
+    'es-AR',
+    'es-MX',
+    'es-419',
+    'es-CO',
+    'es-CL',
+    'es-PE',
+    'es-US'
+  ];
+
+  for(const idioma of prioridad) {
+
+    const voz = voces.find(v =>
+      v.lang.toLowerCase() === idioma.toLowerCase()
+    );
+
+    if(voz) return voz;
+  }
+
+  // Cualquier otra voz latinoamericana
+  return voces.find(v =>
+    /^es-(?!ES)/i.test(v.lang)
+  ) || voces.find(v =>
+    /^es/i.test(v.lang)
+  ) || null;
+}
+
+
+// ANUNCIAR NÚMERO
+function hablar(texto,rate = 1) {
+
+  return new Promise(resolve => {
+
+    if(!('speechSynthesis' in window)) {
+      resolve();
+      return;
+    }
+
+    try {
+
+      speechSynthesis.cancel();
+
+      const m = new SpeechSynthesisUtterance(texto);
+
+      const voz = vozLatina();
+
+      if(voz) {
+        m.voice = voz;
+        m.lang = voz.lang;
+      } else {
+        m.lang = 'es-419';
+      }
+
+      m.rate = rate;
+
+      let terminado = false;
+
+      const finalizar = () => {
+
+        if(terminado) return;
+
+        terminado = true;
+
+        clearTimeout(timer);
+
+        resolve();
+      };
+
+      m.onend = finalizar;
+      m.onerror = finalizar;
+
+      const timer = setTimeout(finalizar,4000);
+
+      speechSynthesis.speak(m);
+
+    } catch(error) {
+
+      console.warn('Voz no disponible:',error);
+      resolve();
+    }
+  });
+}
+
+
+// ESPERAR MIENTRAS ESTÁ EN PAUSA
+async function esperarPausa(id) {
+
+  while(pausado && id === pid) {
+    await sleep(100);
+  }
+}
+
+
+// PAUSAR / REANUDAR
+function alternarPausa() {
+
+  if(!activo) return;
+
+  pausado = !pausado;
+
+  $('btn-pausa').textContent = pausado ? '▶ Reanudar' : '⏸ Pausa';
+
+  if(!pausado) audio();
+}
+
+
+// JUEGO PRINCIPAL
+async function bucle(id) {
+
+  await sleep(PAUSA);
+
+  while(activo && id === pid) {
+
+    await esperarPausa(id);
+
+    if(id !== pid || !activo) return;
+
+    const n = sacar();
+
+    await Promise.all([
+      hablar(String(n), VELOZ),
+      sleep(MIN_VISTA)
+    ]);
+
+    if(id !== pid || !activo) return;
+
+    if(conteo[n] >= META) {
+
+      ganar(n,id);
+      return;
+    }
+
+    await sleep(PAUSA);
+  }
+}
+
+
+// GANADOR
+function ganar(n,id) {
+
+  if(id !== pid) return;
+
+  activo = false;
+  pausado = false;
+
+  $('btn-start').disabled = false;
+  $('btn-pausa').disabled = true;
+  $('btn-pausa').textContent = '⏸ Pausa';
+  $('max').disabled = false;
+  $('meta').disabled = false;
+
+  setTimeout(() => {
+
+    if(id !== pid) return;
+
+    $('num-g').textContent = n;
+
+    $('bola-g').style.setProperty('--h',hue(n));
+
+    $('modal').style.display = 'flex';
+
+    fanfarria();
+
+    setTimeout(() => {
+
+      if(id === pid) {
+        hablar(`Felicidades, el ganador es... ${n}`,0.92);
+      }
+
+    },1000);
+
+  },700);
+}
+
+
+// INICIAR
+function iniciar() {
+
+  if(activo) return;
+
+  $('modal').style.display = 'none';
+
+  if(total === 0) {
+    preparar();
+  }
+
+  activo = true;
+  pausado = false;
+
+  $('btn-start').disabled = true;
+  $('btn-pausa').disabled = false;
+  $('btn-pausa').textContent = '⏸ Pausa';
+  $('max').disabled = true;
+  $('meta').disabled = true;
+
+  // Inicializar audio desde el clic del usuario
+  audio();
+
+  const id = ++pid;
+
+  bucle(id).catch(error => {
+
+    console.error('Error en el juego:',error);
+
+    reiniciar();
+  });
+}
+
+
+// REINICIAR
+function reiniciar() {
+
+  pid++;
+
+  activo = false;
+  pausado = false;
+
+  if('speechSynthesis' in window) {
+    speechSynthesis.cancel();
+  }
+
+  $('modal').style.display = 'none';
+
+  $('btn-start').disabled = false;
+  $('btn-pausa').disabled = true;
+  $('btn-pausa').textContent = '⏸ Pausa';
+  $('max').disabled = false;
+  $('meta').disabled = false;
+
+  preparar();
+}
+
+
+// BOTONES
+$('btn-start').addEventListener('click',iniciar);
+
+$('btn-pausa').addEventListener('click',alternarPausa);
+
+$('btn-reset').addEventListener('click',reiniciar);
+
+$('btn-again').addEventListener('click',reiniciar);
+
+$('btn-cerrar').addEventListener('click',() => {
+
+  $('modal').style.display = 'none';
+});
+
+
+// ACTUALIZAR VOCES CUANDO EL NAVEGADOR LAS CARGA
+if('speechSynthesis' in window) {
+
+  speechSynthesis.onvoiceschanged = () => {
+    vozLatina();
+  };
+}
+
+
+// INICIALIZACIÓN
+preparar();
+
+</script>
+
+</body>
+</html>
