@@ -313,9 +313,8 @@ button {
 "use strict";
 
 // CONFIGURACIÓN
-const PAUSA = 0;      // pausa entre bolillas (ms)
-const VELOZ = 1.35; // velocidad de la voz (1 = normal)
-const MIN_VISTA = 300;  // tiempo mínimo que se muestra cada número (ms)
+const PAUSA = 400;      // pausa entre bolillas (ms)
+const MIN_VISTA = 600;  // tiempo mínimo que se muestra cada número (ms)
 
 let META = 5;
 let max = 10;
@@ -663,7 +662,7 @@ async function bucle(id) {
     const n = sacar();
 
     await Promise.all([
-      hablar(String(n), VELOZ),
+      hablar(String(n)),
       sleep(MIN_VISTA)
     ]);
 
@@ -807,3 +806,4 @@ preparar();
 
 </body>
 </html>
+
